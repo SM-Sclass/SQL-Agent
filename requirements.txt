@@ -1,0 +1,14 @@
+grpcio>=1.66
+grpcio-tools>=1.66
+grpcio-health-checking>=1.66
+google-genai>=1.0
+sqlglot>=25.0
+asyncpg>=0.29
+pyjwt>=2.8
+pydantic>=2.7
+prometheus-client>=0.20
+opentelemetry-sdk>=1.25
+opentelemetry-exporter-otlp-proto-grpc>=1.25
+pytest>=8
+pytest-asyncio>=0.23
+async-timeout>=4.0.0; python_version < "3.11"

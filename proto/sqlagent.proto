@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package sqlagent.v1;
+
+option go_package = "github.com/SM-Sclass/tme-ai/proto/sqlagent;sqlagentv1";
+
+// Natural-language -> SQL agent. Identity is NOT part of the request body:
+// callers pass the verified JWT in the `authorization` metadata header.
+service SQLAgent {
+  rpc Query(QueryRequest) returns (stream QueryEvent);
+}
+
+message VerifiedClaims {
+  int64 user_id = 1;
+  string role = 2;
+}
+
+message PolicyConstraints {
+  repeated string allowed_domains = 1;
+  repeated string allowed_operations = 2;
+  string scope = 3;
+  string policy_decision_id = 4;
+}
+
+message QueryRequest {
+  string question = 1;
+  string conversation_id = 2; // optional, for correlation
+  string request_id = 3;      // optional, generated if empty
+  VerifiedClaims claims = 4;
+  PolicyConstraints constraints = 5;
+}
+
+message QueryEvent {
+  oneof event {
+    StatusUpdate status = 1;
+    GeneratedSQL sql = 2;
+    ResultSet result = 3;
+    AnswerChunk answer_chunk = 4;
+    FinalResponse final = 5; // always the last event on success
+    ErrorInfo error = 6;     // always the last event on failure
+  }
+}
+
+message StatusUpdate { string stage = 1; string message = 2; }
+message GeneratedSQL { string sql = 1; int32 attempt = 2; }
+message Row { repeated string values = 1; }
+message ResultSet {
+  repeated string columns = 1;
+  repeated Row rows = 2;
+  int32 row_count = 3;
+  bool truncated = 4;
+}
+message AnswerChunk { string text = 1; }
+message Usage {
+  int32 llm_calls = 1;
+  int32 input_tokens = 2;
+  int32 output_tokens = 3;
+  int64 latency_ms = 4;
+}
+message FinalResponse {
+  string answer = 1;
+  string sql = 2;
+  int32 row_count = 3;
+  Usage usage = 4;
+  string request_id = 5;
+}
+message ErrorInfo { string code = 1; string message = 2; }
