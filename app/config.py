@@ -21,6 +21,7 @@ class Settings:
 
     # database: use the dedicated read-only login role (see sql/setup_readonly.sql)
     db_dsn: str = os.environ.get("DB_DSN", "")
+    history_db_dsn: str = os.environ.get("HISTORY_DB_DSN", "")
     db_schema: str = os.environ.get("DB_SCHEMA") or "ai_views"
     db_pool_max: int = _int("DB_POOL_MAX", 10)
 

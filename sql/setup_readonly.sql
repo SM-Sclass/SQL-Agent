@@ -356,3 +356,53 @@ WHERE current_setting('app.role', true) = 'admin';
 GRANT USAGE ON SCHEMA ai_views TO ai_readonly;
 GRANT SELECT ON ALL TABLES IN SCHEMA ai_views TO ai_readonly;
 ALTER DEFAULT PRIVILEGES IN SCHEMA ai_views GRANT SELECT ON TABLES TO ai_readonly;
+
+-- ==============================================================================
+-- 4. Conversation History Tables (Transcript Persistence)
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.conversations (
+    id UUID PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES public.users(id),
+    title TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_message_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    summary TEXT
+);
+
+CREATE TABLE IF NOT EXISTS public.turns (
+    id UUID PRIMARY KEY,
+    conversation_id UUID NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
+    turn_number INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('running', 'completed', 'failed')),
+    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    UNIQUE (conversation_id, turn_number)
+);
+
+CREATE TABLE IF NOT EXISTS public.messages (
+    id UUID PRIMARY KEY,
+    turn_id UUID NOT NULL REFERENCES public.turns(id) ON DELETE CASCADE,
+    conversation_id UUID NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
+    execution_id UUID NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'tool', 'system')),
+    type TEXT NOT NULL CHECK (type IN ('user_input', 'assistant_response', 'llm_call', 'tool_call', 'tool_result', 'system')),
+    content TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    token_count INTEGER,
+    sequence INTEGER NOT NULL,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    UNIQUE (turn_id, sequence)
+);
+
+CREATE INDEX IF NOT EXISTS conversations_user_last_message_idx ON public.conversations (user_id, last_message_at DESC);
+CREATE INDEX IF NOT EXISTS turns_conversation_turn_number_idx ON public.turns (conversation_id, turn_number);
+CREATE INDEX IF NOT EXISTS messages_conversation_created_at_idx ON public.messages (conversation_id, created_at);
+CREATE INDEX IF NOT EXISTS messages_turn_sequence_idx ON public.messages (turn_id, sequence);
+
+GRANT USAGE ON SCHEMA public TO ai_readonly;
+GRANT SELECT, INSERT, UPDATE ON public.conversations, public.turns, public.messages TO ai_readonly;
+GRANT REFERENCES ON public.users TO ai_readonly;
+

@@ -15,6 +15,7 @@ class Budget:
     def __init__(self, max_calls: int, max_tokens: int):
         self.max_calls, self.max_tokens = max_calls, max_tokens
         self.calls = self.tokens_in = self.tokens_out = 0
+        self.tool_calls = 0
 
     def check(self):
         if self.calls >= self.max_calls:
@@ -31,6 +32,9 @@ class Budget:
             self.tokens_out += o
             TOKENS.labels("in").inc(i)
             TOKENS.labels("out").inc(o)
+
+    def record_tool_call(self):
+        self.tool_calls += 1
 
 
 class SQLGen(BaseModel):

@@ -24,7 +24,7 @@ class SQLRejected(Exception):
     pass
 
 
-def _is_aggregate_query(tree: exp.Expression) -> bool:
+def _is_aggregate_query(tree: exp.Expr) -> bool:
     """Return True if the query performs an aggregation (GROUP BY, aggregate functions, or DISTINCT count)."""
     if isinstance(tree, exp.Union):
         return _is_aggregate_query(tree.left) and _is_aggregate_query(tree.right)
@@ -39,7 +39,7 @@ def _is_aggregate_query(tree: exp.Expression) -> bool:
 
 
 def _validate_scope_and_columns(
-    tree: exp.Expression,
+    tree: exp.Expr,
     cte_names: set[str],
     allowed_tables: frozenset[str],
     allowed_columns: dict[str, frozenset[str]],
@@ -182,7 +182,7 @@ def validate(
     return safe_sql
 
 
-def _unwrap_outer_limit(tree: exp.Select, max_rows: int) -> exp.Expression:
+def _unwrap_outer_limit(tree: exp.Select, max_rows: int) -> exp.Expr:
     """If tree is already our outer `SELECT * FROM (<inner>) AS _q LIMIT <N>`, unwrap it."""
     if (
         len(tree.expressions) == 1

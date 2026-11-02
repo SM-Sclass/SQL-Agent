@@ -3,7 +3,7 @@ import asyncpg
 from .auth import Identity
 from .config import Settings
 from .policy import ValidatedConstraints, tables_for
-from .sqlguard import SQLRejected, validate
+from .sqlguard import validate
 
 
 class QueryTimeout(Exception):

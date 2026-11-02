@@ -25,7 +25,13 @@ from .observability import (
     start_metrics,
     user_var,
 )
+from .repository import ConversationRepository
 from .schema import SchemaProvider
+
+import grpc
+
+from concurrent import futures
+from security.mtls import create_server_credentials
 
 log = logging.getLogger("sqlagent")
 
@@ -38,14 +44,19 @@ def to_event(ev: dict, request_id: str) -> pb.QueryEvent:
         return pb.QueryEvent(sql=pb.GeneratedSQL(sql=ev["sql"], attempt=ev["attempt"]))
     if k == "result":
         return pb.QueryEvent(result=pb.ResultSet(
-            columns=ev["columns"], rows=[pb.Row(values=r) for r in ev["rows"]],
-            row_count=ev["row_count"], truncated=ev["truncated"]))
+            columns=ev["columns"], 
+            rows=[pb.Row(values=r) for r in ev["rows"]],
+            row_count=ev["row_count"], 
+            truncated=ev["truncated"]))
     if k == "chunk":
         return pb.QueryEvent(answer_chunk=pb.AnswerChunk(text=ev["text"]))
     if k == "final":
         return pb.QueryEvent(final=pb.FinalResponse(
-            answer=ev["answer"], sql=ev["sql"], row_count=ev["row_count"],
-            usage=pb.Usage(**ev["usage"]), request_id=request_id))
+            answer=ev["answer"], 
+            sql=ev["sql"], 
+            row_count=ev["row_count"],
+            usage=pb.Usage(**ev["usage"]), 
+            request_id=request_id))
     return pb.QueryEvent(error=pb.ErrorInfo(code=ev["code"], message=ev["message"]))
 
 
@@ -114,8 +125,9 @@ class SQLAgentServicer(pb_grpc.SQLAgentServicer):
         if self.sem.locked():
             await context.abort(grpc.StatusCode.RESOURCE_EXHAUSTED, "server busy, retry shortly")
             return
+        cid = (getattr(request, "conversation_id", "") or "").strip() or None
         async with self.sem:
-            async for ev in self.agent.run(ident, q, rid, constraints):
+            async for ev in self.agent.run(ident, q, rid, constraints, conversation_id=cid):
                 yield to_event(ev, rid)
 
 
@@ -128,20 +140,37 @@ async def serve():
 
     db = Database(s)
     await db.start()
-    agent = Agent(s, db, LLM(s.gemini_api_key, s.model), SchemaProvider(db), tracer)
+    conversation_repo = (
+        await ConversationRepository.create(s.history_db_dsn, s.db_pool_max)
+        if s.history_db_dsn
+        else ConversationRepository(db.pool)
+    )
+    agent = Agent(
+        s,
+        db,
+        LLM(s.gemini_api_key, s.model),
+        SchemaProvider(db),
+        tracer,
+        conversation_repo=conversation_repo,
+    )
 
     server = grpc.aio.server(options=[("grpc.max_receive_message_length", 1 << 20)])
     pb_grpc.add_SQLAgentServicer_to_server(SQLAgentServicer(s, agent), server)
     hs = AsyncHealthServicer()
     health_pb2_grpc.add_HealthServicer_to_server(hs, server)
     await hs.set("", health_pb2.HealthCheckResponse.SERVING)
-    server.add_insecure_port(f"[::]:{s.grpc_port}")  # terminate TLS/mTLS at mesh or use add_secure_port
+    credentials = create_server_credentials()
+    server.add_secure_port(f"[::]:{s.grpc_port}", credentials)  # terminate TLS/mTLS at mesh or use add_secure_port
+
+    # server.add_insecure_port(f"[::]:{s.grpc_port}")  # terminate TLS/mTLS at mesh or use add_secure_port
     await server.start()
     log.info("sql-agent listening", extra={"fields": {"port": s.grpc_port}})
     try:
         await server.wait_for_termination()
     finally:
         await server.stop(10)
+        if s.history_db_dsn:
+            await conversation_repo.close()
         await db.close()
 
 
