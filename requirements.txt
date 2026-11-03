@@ -13,4 +13,3 @@ pytest>=8
 pytest-asyncio>=0.23
 async-timeout>=4.0.0; python_version < "3.11"
 python-dotenv
-dotenv
