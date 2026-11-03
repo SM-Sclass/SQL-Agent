@@ -47,10 +47,10 @@ jobs:
             cd apps/
 
             echo "📥 Pulling new image from GHCR..."
-            docker compose pull app
+            docker compose pull python-ms
 
             echo "🔄 Restarting services..."
-            docker compose up -d app
+            docker compose up -d python-ms
 
             echo "🧹 Cleaning unused images..."
             docker image prune -f
