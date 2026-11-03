@@ -503,6 +503,7 @@ class Agent:
                         "message": ctx.error_message,
                     }
                     return
+                assert constraints is not None
 
                 allowed = tables_for(ident.role, constraints)
                 if not allowed:
@@ -520,7 +521,10 @@ class Agent:
                 yield {"type": "status", "stage": "schema", "message": "Understanding your question"}
                 system = await self._build_sql_system_prompt(allowed, ident.role)
 
-                prompt, columns, rows = f"Question: {question}", None, None
+                prompt, columns, rows = (
+                    f"Question: {question}\n"
+                    f"Allowed operations: {', '.join(sorted(constraints.allowed_operations))}\n"
+                    ), None, None
 
                 for attempt in range(1, s.max_repairs + 2):
                     ctx.repair_attempt = attempt - 1

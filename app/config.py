@@ -12,7 +12,7 @@ class Settings:
     # transport
     # use .env file for configuration
     load_dotenv()
-    grpc_port: int = _int("GRPC_PORT", 50061)
+    grpc_port: int = _int("GRPC_PORT", 50052)
     metrics_port: int = _int("METRICS_PORT", 9100)
 
     # auth (must match the Go service's JWT config)
