@@ -160,7 +160,7 @@ async def serve():
     health_pb2_grpc.add_HealthServicer_to_server(hs, server)
     await hs.set("", health_pb2.HealthCheckResponse.SERVING)
     credentials = create_server_credentials()
-    server.add_secure_port(f"[::]:{s.grpc_port}", credentials)  # terminate TLS/mTLS at mesh or use add_secure_port
+    server.add_secure_port(f"0.0.0.0:{s.grpc_port}", credentials)
 
     # server.add_insecure_port(f"[::]:{s.grpc_port}")  # terminate TLS/mTLS at mesh or use add_secure_port
     await server.start()

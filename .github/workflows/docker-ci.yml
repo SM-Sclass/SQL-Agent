@@ -25,12 +25,12 @@ jobs:
       # 3️⃣ Build image with GHCR tag
       - name: Build Docker image
         run: |
-          docker build --no-cache -t ghcr.io/sm-sclass/SQL-Agent:latest .
+          docker build --no-cache -t ghcr.io/sm-sclass/sql-agent:latest .
 
       # 4️⃣ Push image to GHCR
       - name: Push Docker image
         run: |
-          docker push ghcr.io/sm-sclass/SQL-Agent:latest
+          docker push ghcr.io/sm-sclass/sql-agent:latest
 
       # 5️⃣ SSH into VPS and deploy using docker-compose
       - name: Deploy to VPS using docker-compose
