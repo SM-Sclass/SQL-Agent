@@ -567,16 +567,16 @@ class Agent:
                         err = f"database error: {e}"
 
                     ctx.log_attempt_failed()
-                    # prompt = (
-                    #     f"Question: {question}\n"
-                    #     f"Allowed domains: {', '.join(sorted(constraints.allowed_domains))}\n"
-                    #     f"Allowed operations: {', '.join(sorted(constraints.allowed_operations))}\n"
-                    #     f"Allowed scope: {constraints.scope}\n"
-                    #     f"Permitted views: {', '.join(sorted(allowed))}\n"
-                    #     f"Your previous SQL:\n{gen.sql}\n"
-                    #     f"It failed: {err}\n"
-                    #     f"Return a corrected query that strictly adheres to the permitted views, columns, and policy constraints."
-                    # )
+                    prompt = (
+                        f"Question: {question}\n"
+                        f"Allowed domains: {', '.join(sorted(constraints.allowed_domains))}\n"
+                        f"Allowed operations: {', '.join(sorted(constraints.allowed_operations))}\n"
+                        f"Allowed scope: {constraints.scope}\n"
+                        f"Permitted views: {', '.join(sorted(allowed))}\n"
+                        f"Your previous SQL:\n{gen.sql}\n"
+                        f"It failed: {err}\n"
+                        f"Return a corrected query that strictly adheres to the permitted views, columns, and policy constraints."
+                    )
                 else:
                     ctx.outcome = "sql_failed"
                     ctx.error_message = (
