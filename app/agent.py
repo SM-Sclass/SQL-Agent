@@ -516,7 +516,7 @@ class Agent:
                     }
                     return
 
-                await ctx.start_persisted_turn(question)
+                # await ctx.start_persisted_turn(question)
 
                 yield {"type": "status", "stage": "schema", "message": "Understanding your question"}
                 system = await self._build_sql_system_prompt(allowed, ident.role)
@@ -644,5 +644,5 @@ class Agent:
             log.exception("agent failure")
             yield {"type": "error", "code": "INTERNAL", "message": "Something went wrong."}
         finally:
-            await ctx.complete_persisted_turn()
+            # await ctx.complete_persisted_turn()
             ctx.record_final_metrics_and_audit()
