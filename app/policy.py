@@ -89,7 +89,7 @@ TABLE_ALLOWED_DOMAINS: dict[str, frozenset[str]] = {
     "reporting_entities": frozenset({"core", "booking", "hr", "platform"}),
     "bookings": frozenset({"booking"}),
     "leads": frozenset({"booking"}),
-    "edit_requests": frozenset({"booking"}),
+    "edit_requests": frozenset({"booking", "core"}),
     "assessments": frozenset({"hiring"}),
     "issued_offer_letter": frozenset({"hiring"}),
     "tmes": frozenset({"core", "booking", "hr", "hiring"}),

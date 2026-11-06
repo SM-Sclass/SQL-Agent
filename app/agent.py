@@ -573,7 +573,7 @@ class Agent:
                         f"Allowed operations: {', '.join(sorted(constraints.allowed_operations))}\n"
                         f"Allowed scope: {constraints.scope}\n"
                         f"Permitted views: {', '.join(sorted(allowed))}\n"
-                        f"Your previous SQL:\n{gen.sql}\n"
+                        f"Previous SQL:\n{gen.sql}\n"
                         f"It failed: {err}\n"
                         f"Return a corrected query that strictly adheres to the permitted views, columns, and policy constraints."
                     )
