@@ -32,7 +32,7 @@ ROLE_TABLES: dict[str, frozenset[str]] = {
         "branches", "issued_offer_letter", "audit_logs", "failed_actions"
     }),
     "entry-manager": frozenset({
-        "branches", "edit_requests"
+        "branches", "edit_requests", "leads"
     }),
 }
 
@@ -88,7 +88,7 @@ TABLE_ALLOWED_DOMAINS: dict[str, frozenset[str]] = {
     "users": frozenset({"core", "booking", "hr", "hiring", "platform"}),
     "reporting_entities": frozenset({"core", "booking", "hr", "platform"}),
     "bookings": frozenset({"booking"}),
-    "leads": frozenset({"booking"}),
+    "leads": frozenset({"booking", "core"}),
     "edit_requests": frozenset({"booking", "core"}),
     "assessments": frozenset({"hiring"}),
     "issued_offer_letter": frozenset({"hiring"}),
