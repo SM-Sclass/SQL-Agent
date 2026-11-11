@@ -51,12 +51,40 @@ def to_event(ev: dict, request_id: str) -> pb.QueryEvent:
     if k == "chunk":
         return pb.QueryEvent(answer_chunk=pb.AnswerChunk(text=ev["text"]))
     if k == "final":
+        state_facts_pb = None
+        raw_facts = ev.get("state_facts")
+        if raw_facts:
+            raw_res = raw_facts.get("result")
+            res_pb = (
+                pb.ResultFacts(
+                    has_more=bool(raw_res.get("has_more", False)),
+                    page_size=int(raw_res.get("page_size", 0)),
+                )
+                if raw_res is not None
+                else None
+            )
+            state_facts_pb = pb.StateFacts(
+                entities=[
+                    pb.EntityFact(
+                        type=e["type"],
+                        display_name=e["display_name"],
+                        canonical_id=e["canonical_id"],
+                    )
+                    for e in (raw_facts.get("entities") or [])
+                ],
+                filters=raw_facts.get("filters") or {},
+                last_result=raw_facts.get("last_result") or [],
+                domain=raw_facts.get("domain") or "",
+                available_fields=raw_facts.get("available_fields") or [],
+                result=res_pb,
+            )
         return pb.QueryEvent(final=pb.FinalResponse(
             answer=ev["answer"], 
             sql=ev["sql"], 
             row_count=ev["row_count"],
             usage=pb.Usage(**ev["usage"]), 
-            request_id=request_id))
+            request_id=request_id,
+            state_facts=state_facts_pb))
     return pb.QueryEvent(error=pb.ErrorInfo(code=ev["code"], message=ev["message"]))
 
 
@@ -126,8 +154,25 @@ class SQLAgentServicer(pb_grpc.SQLAgentServicer):
             await context.abort(grpc.StatusCode.RESOURCE_EXHAUSTED, "server busy, retry shortly")
             return
         cid = (getattr(request, "conversation_id", "") or "").strip() or None
+        orig_q = (getattr(request, "original_query", "") or "").strip() or None
+        if orig_q and len(orig_q) > self.s.max_question_chars:
+            orig_q = orig_q[: self.s.max_question_chars]    
+        has_ctx = (
+            request.HasField("context")
+            if hasattr(request, "HasField")
+            else getattr(request, "context", None) is not None
+        )
+        req_ctx = request.context if has_ctx else None
         async with self.sem:
-            async for ev in self.agent.run(ident, q, rid, constraints, conversation_id=cid):
+            async for ev in self.agent.run(
+                ident,
+                q,
+                rid,
+                constraints,
+                conversation_id=cid,
+                original_query=orig_q,
+                context=req_ctx,
+            ):
                 yield to_event(ev, rid)
 
 

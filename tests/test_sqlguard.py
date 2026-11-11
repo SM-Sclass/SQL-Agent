@@ -56,11 +56,11 @@ def test_policy_denied_domain_in_validator():
         scope="team",
         policy_decision_id="dec-1",
     )
-    # Manager has tmes in ROLE_TABLES, but constraints only allow 'booking' domain (not 'hr')
+    # Manager has attendance in ROLE_TABLES, but constraints only allow 'booking' domain (not 'hr')
     with pytest.raises(SQLRejected):
         validate(
-            "SELECT total_sales FROM tmes",
-            frozenset({"bookings", "tmes"}),
+            "SELECT attendance_status FROM attendance",
+            frozenset({"bookings", "attendance"}),
             "ai_views",
             100,
             role="manager",

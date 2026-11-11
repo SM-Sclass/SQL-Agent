@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0esqlagent.proto\x12\x0bsqlagent.v1\"/\n\x0eVerifiedClaims\x12\x0f\n\x07user_id\x18\x01 \x01(\x03\x12\x0c\n\x04role\x18\x02 \x01(\t\"s\n\x11PolicyConstraints\x12\x17\n\x0f\x61llowed_domains\x18\x01 \x03(\t\x12\x1a\n\x12\x61llowed_operations\x18\x02 \x03(\t\x12\r\n\x05scope\x18\x03 \x01(\t\x12\x1a\n\x12policy_decision_id\x18\x04 \x01(\t\"\xaf\x01\n\x0cQueryRequest\x12\x10\n\x08question\x18\x01 \x01(\t\x12\x17\n\x0f\x63onversation_id\x18\x02 \x01(\t\x12\x12\n\nrequest_id\x18\x03 \x01(\t\x12+\n\x06\x63laims\x18\x04 \x01(\x0b\x32\x1b.sqlagent.v1.VerifiedClaims\x12\x33\n\x0b\x63onstraints\x18\x05 \x01(\x0b\x32\x1e.sqlagent.v1.PolicyConstraints\"\x9e\x02\n\nQueryEvent\x12+\n\x06status\x18\x01 \x01(\x0b\x32\x19.sqlagent.v1.StatusUpdateH\x00\x12(\n\x03sql\x18\x02 \x01(\x0b\x32\x19.sqlagent.v1.GeneratedSQLH\x00\x12(\n\x06result\x18\x03 \x01(\x0b\x32\x16.sqlagent.v1.ResultSetH\x00\x12\x30\n\x0c\x61nswer_chunk\x18\x04 \x01(\x0b\x32\x18.sqlagent.v1.AnswerChunkH\x00\x12+\n\x05\x66inal\x18\x05 \x01(\x0b\x32\x1a.sqlagent.v1.FinalResponseH\x00\x12\'\n\x05\x65rror\x18\x06 \x01(\x0b\x32\x16.sqlagent.v1.ErrorInfoH\x00\x42\x07\n\x05\x65vent\".\n\x0cStatusUpdate\x12\r\n\x05stage\x18\x01 \x01(\t\x12\x0f\n\x07message\x18\x02 \x01(\t\",\n\x0cGeneratedSQL\x12\x0b\n\x03sql\x18\x01 \x01(\t\x12\x0f\n\x07\x61ttempt\x18\x02 \x01(\x05\"\x15\n\x03Row\x12\x0e\n\x06values\x18\x01 \x03(\t\"b\n\tResultSet\x12\x0f\n\x07\x63olumns\x18\x01 \x03(\t\x12\x1e\n\x04rows\x18\x02 \x03(\x0b\x32\x10.sqlagent.v1.Row\x12\x11\n\trow_count\x18\x03 \x01(\x05\x12\x11\n\ttruncated\x18\x04 \x01(\x08\"\x1b\n\x0b\x41nswerChunk\x12\x0c\n\x04text\x18\x01 \x01(\t\"[\n\x05Usage\x12\x11\n\tllm_calls\x18\x01 \x01(\x05\x12\x14\n\x0cinput_tokens\x18\x02 \x01(\x05\x12\x15\n\routput_tokens\x18\x03 \x01(\x05\x12\x12\n\nlatency_ms\x18\x04 \x01(\x03\"v\n\rFinalResponse\x12\x0e\n\x06\x61nswer\x18\x01 \x01(\t\x12\x0b\n\x03sql\x18\x02 \x01(\t\x12\x11\n\trow_count\x18\x03 \x01(\x05\x12!\n\x05usage\x18\x04 \x01(\x0b\x32\x12.sqlagent.v1.Usage\x12\x12\n\nrequest_id\x18\x05 \x01(\t\"*\n\tErrorInfo\x12\x0c\n\x04\x63ode\x18\x01 \x01(\t\x12\x0f\n\x07message\x18\x02 \x01(\t2I\n\x08SQLAgent\x12=\n\x05Query\x12\x19.sqlagent.v1.QueryRequest\x1a\x17.sqlagent.v1.QueryEvent0\x01\x42\x37Z5github.com/SM-Sclass/tme-ai/proto/sqlagent;sqlagentv1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0esqlagent.proto\x12\x0bsqlagent.v1\"\xf6\x01\n\x0cQueryRequest\x12\x10\n\x08question\x18\x01 \x01(\t\x12\x17\n\x0f\x63onversation_id\x18\x02 \x01(\t\x12\x12\n\nrequest_id\x18\x03 \x01(\t\x12+\n\x06\x63laims\x18\x04 \x01(\x0b\x32\x1b.sqlagent.v1.VerifiedClaims\x12\x33\n\x0b\x63onstraints\x18\x05 \x01(\x0b\x32\x1e.sqlagent.v1.PolicyConstraints\x12\x16\n\x0eoriginal_query\x18\x06 \x01(\t\x12-\n\x07\x63ontext\x18\x07 \x01(\x0b\x32\x1c.sqlagent.v1.ContextSnapshot\"/\n\x0eVerifiedClaims\x12\x0f\n\x07user_id\x18\x01 \x01(\x03\x12\x0c\n\x04role\x18\x02 \x01(\t\"s\n\x11PolicyConstraints\x12\x17\n\x0f\x61llowed_domains\x18\x01 \x03(\t\x12\x1a\n\x12\x61llowed_operations\x18\x02 \x03(\t\x12\r\n\x05scope\x18\x03 \x01(\t\x12\x1a\n\x12policy_decision_id\x18\x04 \x01(\t\"\x9e\x02\n\nQueryEvent\x12+\n\x06status\x18\x01 \x01(\x0b\x32\x19.sqlagent.v1.StatusUpdateH\x00\x12(\n\x03sql\x18\x02 \x01(\x0b\x32\x19.sqlagent.v1.GeneratedSQLH\x00\x12(\n\x06result\x18\x03 \x01(\x0b\x32\x16.sqlagent.v1.ResultSetH\x00\x12\x30\n\x0c\x61nswer_chunk\x18\x04 \x01(\x0b\x32\x18.sqlagent.v1.AnswerChunkH\x00\x12+\n\x05\x66inal\x18\x05 \x01(\x0b\x32\x1a.sqlagent.v1.FinalResponseH\x00\x12\'\n\x05\x65rror\x18\x06 \x01(\x0b\x32\x16.sqlagent.v1.ErrorInfoH\x00\x42\x07\n\x05\x65vent\".\n\x0cStatusUpdate\x12\r\n\x05stage\x18\x01 \x01(\t\x12\x0f\n\x07message\x18\x02 \x01(\t\",\n\x0cGeneratedSQL\x12\x0b\n\x03sql\x18\x01 \x01(\t\x12\x0f\n\x07\x61ttempt\x18\x02 \x01(\x05\"\x15\n\x03Row\x12\x0e\n\x06values\x18\x01 \x03(\t\"b\n\tResultSet\x12\x0f\n\x07\x63olumns\x18\x01 \x03(\t\x12\x1e\n\x04rows\x18\x02 \x03(\x0b\x32\x10.sqlagent.v1.Row\x12\x11\n\trow_count\x18\x03 \x01(\x05\x12\x11\n\ttruncated\x18\x04 \x01(\x08\"\x1b\n\x0b\x41nswerChunk\x12\x0c\n\x04text\x18\x01 \x01(\t\"[\n\x05Usage\x12\x11\n\tllm_calls\x18\x01 \x01(\x05\x12\x14\n\x0cinput_tokens\x18\x02 \x01(\x05\x12\x15\n\routput_tokens\x18\x03 \x01(\x05\x12\x12\n\nlatency_ms\x18\x04 \x01(\x03\"\xa4\x01\n\rFinalResponse\x12\x0e\n\x06\x61nswer\x18\x01 \x01(\t\x12\x0b\n\x03sql\x18\x02 \x01(\t\x12\x11\n\trow_count\x18\x03 \x01(\x05\x12!\n\x05usage\x18\x04 \x01(\x0b\x32\x12.sqlagent.v1.Usage\x12\x12\n\nrequest_id\x18\x05 \x01(\t\x12,\n\x0bstate_facts\x18\x06 \x01(\x0b\x32\x17.sqlagent.v1.StateFacts\"*\n\tErrorInfo\x12\x0c\n\x04\x63ode\x18\x01 \x01(\t\x12\x0f\n\x07message\x18\x02 \x01(\t\"\x87\x02\n\nStateFacts\x12)\n\x08\x65ntities\x18\x01 \x03(\x0b\x32\x17.sqlagent.v1.EntityFact\x12\x35\n\x07\x66ilters\x18\x02 \x03(\x0b\x32$.sqlagent.v1.StateFacts.FiltersEntry\x12\x13\n\x0blast_result\x18\x03 \x03(\t\x12\x0e\n\x06\x64omain\x18\x04 \x01(\t\x12\x18\n\x10\x61vailable_fields\x18\x05 \x03(\t\x12(\n\x06result\x18\x06 \x01(\x0b\x32\x18.sqlagent.v1.ResultFacts\x1a.\n\x0c\x46iltersEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"F\n\nEntityFact\x12\x0c\n\x04type\x18\x01 \x01(\t\x12\x14\n\x0c\x64isplay_name\x18\x02 \x01(\t\x12\x14\n\x0c\x63\x61nonical_id\x18\x03 \x01(\t\"2\n\x0bResultFacts\x12\x10\n\x08has_more\x18\x01 \x01(\x08\x12\x11\n\tpage_size\x18\x02 \x01(\x05\"\xba\x03\n\x0f\x43ontextSnapshot\x12,\n\x08\x65ntities\x18\x01 \x03(\x0b\x32\x1a.sqlagent.v1.ContextEntity\x12\x37\n\rrelationships\x18\x02 \x03(\x0b\x32 .sqlagent.v1.ContextRelationship\x12\x31\n\nreferences\x18\x03 \x03(\x0b\x32\x1d.sqlagent.v1.ContextReference\x12(\n\x05\x66ocus\x18\x04 \x01(\x0b\x32\x19.sqlagent.v1.ContextFocus\x12\x34\n\x0b\x63onstraints\x18\x05 \x01(\x0b\x32\x1f.sqlagent.v1.ContextConstraints\x12,\n\x07pending\x18\x06 \x01(\x0b\x32\x1b.sqlagent.v1.ContextPending\x12:\n\x07\x66ilters\x18\x07 \x03(\x0b\x32).sqlagent.v1.ContextSnapshot.FiltersEntry\x12\x13\n\x0blast_result\x18\x08 \x03(\t\x1a.\n\x0c\x46iltersEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"\x94\x01\n\rContextEntity\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x0c\n\x04type\x18\x02 \x01(\t\x12\x14\n\x0c\x64isplay_name\x18\x03 \x01(\t\x12\x12\n\nprovenance\x18\x04 \x01(\t\x12\x1a\n\x12last_referenced_at\x18\x05 \x01(\t\x12\x0e\n\x06status\x18\x06 \x01(\t\x12\x12\n\nconfidence\x18\x07 \x01(\x01\"\xa7\x01\n\x13\x43ontextRelationship\x12\x19\n\x11source_entity_key\x18\x01 \x01(\t\x12\x19\n\x11target_entity_key\x18\x02 \x01(\t\x12\x0c\n\x04type\x18\x03 \x01(\t\x12\x12\n\nprovenance\x18\x04 \x01(\t\x12\x10\n\x08verified\x18\x05 \x01(\x08\x12\x12\n\ncreated_at\x18\x06 \x01(\t\x12\x12\n\nexpires_at\x18\x07 \x01(\t\"\x8b\x01\n\x10\x43ontextReference\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0c\n\x04kind\x18\x02 \x01(\t\x12\x11\n\ttarget_id\x18\x03 \x01(\t\x12\x0e\n\x06status\x18\x04 \x01(\t\x12\x12\n\ncreated_at\x18\x05 \x01(\t\x12\x12\n\nupdated_at\x18\x06 \x01(\t\x12\x12\n\nexpires_at\x18\x07 \x01(\t\"Y\n\x0c\x43ontextFocus\x12\x1b\n\x13primary_entity_keys\x18\x01 \x03(\t\x12\x16\n\x0e\x63urrent_domain\x18\x02 \x01(\t\x12\x14\n\x0c\x63urrent_task\x18\x03 \x01(\t\"\xa6\x01\n\x12\x43ontextConstraints\x12,\n\x04turn\x18\x01 \x03(\x0b\x32\x1e.sqlagent.v1.ContextConstraint\x12,\n\x04task\x18\x02 \x03(\x0b\x32\x1e.sqlagent.v1.ContextConstraint\x12\x34\n\x0c\x63onversation\x18\x03 \x03(\x0b\x32\x1e.sqlagent.v1.ContextConstraint\"^\n\x11\x43ontextConstraint\x12\r\n\x05value\x18\x01 \x01(\t\x12\x12\n\nprovenance\x18\x02 \x01(\t\x12\x12\n\nupdated_at\x18\x03 \x01(\t\x12\x12\n\nexpires_at\x18\x04 \x01(\t\"x\n\x0e\x43ontextPending\x12\x1e\n\x16requires_clarification\x18\x01 \x01(\x08\x12\x46\n\x15unresolved_references\x18\x02 \x03(\x0b\x32\'.sqlagent.v1.ContextUnresolvedReference\">\n\x1a\x43ontextUnresolvedReference\x12\x0c\n\x04text\x18\x01 \x01(\t\x12\x12\n\ncreated_at\x18\x02 \x01(\t\"\xe2\x04\n\x10\x43ontextOperation\x12\x30\n\x04type\x18\x01 \x01(\x0e\x32\".sqlagent.v1.ContextOperation.Type\x12*\n\x06\x65ntity\x18\x02 \x01(\x0b\x32\x1a.sqlagent.v1.ContextEntity\x12\x36\n\x0crelationship\x18\x03 \x01(\x0b\x32 .sqlagent.v1.ContextRelationship\x12\x30\n\treference\x18\x04 \x01(\x0b\x32\x1d.sqlagent.v1.ContextReference\x12(\n\x05\x66ocus\x18\x05 \x01(\x0b\x32\x19.sqlagent.v1.ContextFocus\x12,\n\x07pending\x18\x06 \x01(\x0b\x32\x1b.sqlagent.v1.ContextPending\x12\x32\n\nconstraint\x18\x07 \x01(\x0b\x32\x1e.sqlagent.v1.ContextConstraint\x12\x18\n\x10\x63onstraint_scope\x18\x08 \x01(\t\x12\x14\n\x0creference_id\x18\t \x01(\t\x12\x12\n\nentity_key\x18\n \x01(\t\"\xb5\x01\n\x04Type\x12\x14\n\x10TYPE_UNSPECIFIED\x10\x00\x12\x11\n\rUPSERT_ENTITY\x10\x01\x12\x14\n\x10\x41\x44\x44_RELATIONSHIP\x10\x02\x12\x11\n\rADD_REFERENCE\x10\x03\x12\r\n\tSET_FOCUS\x10\x04\x12\x0f\n\x0bSET_PENDING\x10\x05\x12\x12\n\x0e\x41\x44\x44_CONSTRAINT\x10\x06\x12\x15\n\x11RESOLVE_REFERENCE\x10\x07\x12\x10\n\x0cTOUCH_ENTITY\x10\x08\x32I\n\x08SQLAgent\x12=\n\x05Query\x12\x19.sqlagent.v1.QueryRequest\x1a\x17.sqlagent.v1.QueryEvent0\x01\x42\x37Z5github.com/SM-Sclass/tme-ai/proto/sqlagent;sqlagentv1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -32,30 +32,66 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'sqlagent_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'Z5github.com/SM-Sclass/tme-ai/proto/sqlagent;sqlagentv1'
-  _globals['_VERIFIEDCLAIMS']._serialized_start=31
-  _globals['_VERIFIEDCLAIMS']._serialized_end=78
-  _globals['_POLICYCONSTRAINTS']._serialized_start=80
-  _globals['_POLICYCONSTRAINTS']._serialized_end=195
-  _globals['_QUERYREQUEST']._serialized_start=198
-  _globals['_QUERYREQUEST']._serialized_end=373
-  _globals['_QUERYEVENT']._serialized_start=376
-  _globals['_QUERYEVENT']._serialized_end=662
-  _globals['_STATUSUPDATE']._serialized_start=664
-  _globals['_STATUSUPDATE']._serialized_end=710
-  _globals['_GENERATEDSQL']._serialized_start=712
-  _globals['_GENERATEDSQL']._serialized_end=756
-  _globals['_ROW']._serialized_start=758
-  _globals['_ROW']._serialized_end=779
-  _globals['_RESULTSET']._serialized_start=781
-  _globals['_RESULTSET']._serialized_end=879
-  _globals['_ANSWERCHUNK']._serialized_start=881
-  _globals['_ANSWERCHUNK']._serialized_end=908
-  _globals['_USAGE']._serialized_start=910
-  _globals['_USAGE']._serialized_end=1001
-  _globals['_FINALRESPONSE']._serialized_start=1003
-  _globals['_FINALRESPONSE']._serialized_end=1121
-  _globals['_ERRORINFO']._serialized_start=1123
-  _globals['_ERRORINFO']._serialized_end=1165
-  _globals['_SQLAGENT']._serialized_start=1167
-  _globals['_SQLAGENT']._serialized_end=1240
+  _globals['_STATEFACTS_FILTERSENTRY']._loaded_options = None
+  _globals['_STATEFACTS_FILTERSENTRY']._serialized_options = b'8\001'
+  _globals['_CONTEXTSNAPSHOT_FILTERSENTRY']._loaded_options = None
+  _globals['_CONTEXTSNAPSHOT_FILTERSENTRY']._serialized_options = b'8\001'
+  _globals['_QUERYREQUEST']._serialized_start=32
+  _globals['_QUERYREQUEST']._serialized_end=278
+  _globals['_VERIFIEDCLAIMS']._serialized_start=280
+  _globals['_VERIFIEDCLAIMS']._serialized_end=327
+  _globals['_POLICYCONSTRAINTS']._serialized_start=329
+  _globals['_POLICYCONSTRAINTS']._serialized_end=444
+  _globals['_QUERYEVENT']._serialized_start=447
+  _globals['_QUERYEVENT']._serialized_end=733
+  _globals['_STATUSUPDATE']._serialized_start=735
+  _globals['_STATUSUPDATE']._serialized_end=781
+  _globals['_GENERATEDSQL']._serialized_start=783
+  _globals['_GENERATEDSQL']._serialized_end=827
+  _globals['_ROW']._serialized_start=829
+  _globals['_ROW']._serialized_end=850
+  _globals['_RESULTSET']._serialized_start=852
+  _globals['_RESULTSET']._serialized_end=950
+  _globals['_ANSWERCHUNK']._serialized_start=952
+  _globals['_ANSWERCHUNK']._serialized_end=979
+  _globals['_USAGE']._serialized_start=981
+  _globals['_USAGE']._serialized_end=1072
+  _globals['_FINALRESPONSE']._serialized_start=1075
+  _globals['_FINALRESPONSE']._serialized_end=1239
+  _globals['_ERRORINFO']._serialized_start=1241
+  _globals['_ERRORINFO']._serialized_end=1283
+  _globals['_STATEFACTS']._serialized_start=1286
+  _globals['_STATEFACTS']._serialized_end=1549
+  _globals['_STATEFACTS_FILTERSENTRY']._serialized_start=1503
+  _globals['_STATEFACTS_FILTERSENTRY']._serialized_end=1549
+  _globals['_ENTITYFACT']._serialized_start=1551
+  _globals['_ENTITYFACT']._serialized_end=1621
+  _globals['_RESULTFACTS']._serialized_start=1623
+  _globals['_RESULTFACTS']._serialized_end=1673
+  _globals['_CONTEXTSNAPSHOT']._serialized_start=1676
+  _globals['_CONTEXTSNAPSHOT']._serialized_end=2118
+  _globals['_CONTEXTSNAPSHOT_FILTERSENTRY']._serialized_start=1503
+  _globals['_CONTEXTSNAPSHOT_FILTERSENTRY']._serialized_end=1549
+  _globals['_CONTEXTENTITY']._serialized_start=2121
+  _globals['_CONTEXTENTITY']._serialized_end=2269
+  _globals['_CONTEXTRELATIONSHIP']._serialized_start=2272
+  _globals['_CONTEXTRELATIONSHIP']._serialized_end=2439
+  _globals['_CONTEXTREFERENCE']._serialized_start=2442
+  _globals['_CONTEXTREFERENCE']._serialized_end=2581
+  _globals['_CONTEXTFOCUS']._serialized_start=2583
+  _globals['_CONTEXTFOCUS']._serialized_end=2672
+  _globals['_CONTEXTCONSTRAINTS']._serialized_start=2675
+  _globals['_CONTEXTCONSTRAINTS']._serialized_end=2841
+  _globals['_CONTEXTCONSTRAINT']._serialized_start=2843
+  _globals['_CONTEXTCONSTRAINT']._serialized_end=2937
+  _globals['_CONTEXTPENDING']._serialized_start=2939
+  _globals['_CONTEXTPENDING']._serialized_end=3059
+  _globals['_CONTEXTUNRESOLVEDREFERENCE']._serialized_start=3061
+  _globals['_CONTEXTUNRESOLVEDREFERENCE']._serialized_end=3123
+  _globals['_CONTEXTOPERATION']._serialized_start=3126
+  _globals['_CONTEXTOPERATION']._serialized_end=3736
+  _globals['_CONTEXTOPERATION_TYPE']._serialized_start=3555
+  _globals['_CONTEXTOPERATION_TYPE']._serialized_end=3736
+  _globals['_SQLAGENT']._serialized_start=3738
+  _globals['_SQLAGENT']._serialized_end=3811
 # @@protoc_insertion_point(module_scope)

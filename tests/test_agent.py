@@ -163,7 +163,8 @@ def collect_servicer(servicer, request, context):
 def test_happy_path_ends_with_final():
     db = FakeDB()
     evs = collect(FakeLLM([SQLGen(can_answer=True, sql="SELECT count(*) AS n FROM bookings")]), db)
-    assert evs[-1]["type"] == "final" and evs[-1]["answer"] == "There were 3."
+    assert evs[-1]["type"] == "final" and evs[-1]["answer"] == ""
+    assert "".join(e["text"] for e in evs if e["type"] == "chunk") == "There were 3."
     assert evs[-1]["usage"]["llm_calls"] == 2
     assert db.calls == 1
     assert "ai_views.bookings" in db.executed_sqls[0]
@@ -299,12 +300,12 @@ def test_policy_denied_domain_rejected():
     with pytest.raises(PolicyError):
         verify_gateway_contract(tl_ident, req_forbidden_domain)
 
-    # 2. Manager has both booking and hr in ROLE_TABLES, but gateway constraints restrict to booking only.
-    # Querying an hr view (attendance / tmes) must be rejected before hitting the DB.
+    # 2. Manager has both booking and hr/hiring in ROLE_TABLES, but gateway constraints restrict to booking only.
+    # Querying an hr/hiring view (attendance / assessments) must be rejected before hitting the DB.
     db = FakeDB()
     llm = FakeLLM([
         SQLGen(can_answer=True, sql="SELECT count(*) FROM attendance"),
-        SQLGen(can_answer=True, sql="SELECT total_sales FROM tmes"),
+        SQLGen(can_answer=True, sql="SELECT aptitude_score FROM assessments"),
         SQLGen(can_answer=True, sql="SELECT count(*) FROM attendance"),
     ])
     booking_only_constraints = ValidatedConstraints(
@@ -502,36 +503,10 @@ def test_conversation_persistence_lifecycle():
     evs = _run_async(go())
     assert evs[-1]["type"] == "final"
 
-    # 1. StartTurn called once with user_id=7 and prompt
-    assert len(started_turns) == 1
-    assert str(started_turns[0][0]) == conv_id
-    assert started_turns[0][1] == 7
-    assert str(started_turns[0][2]) == req_id
-    assert started_turns[0][3] == "how many bookings?"
-
-    # 2. Appended messages:
-    #    - LLM_CALL (sql_generation)
-    #    - TOOL_CALL (execute_sql)
-    #    - TOOL_RESULT (execute_sql)
-    #    - LLM_CALL (answer_generation)
-    #    - ASSISTANT_RESPONSE (final answer)
-    msg_types = [(m[1], m[2]) for m in appended_messages]
-    assert msg_types == [
-        (MessageRole.ASSISTANT, MessageType.LLM_CALL),
-        (MessageRole.TOOL, MessageType.TOOL_CALL),
-        (MessageRole.TOOL, MessageType.TOOL_RESULT),
-        (MessageRole.ASSISTANT, MessageType.LLM_CALL),
-        (MessageRole.ASSISTANT, MessageType.ASSISTANT_RESPONSE),
-    ]
-    assert appended_messages[-1][3] == "There were 3."
-
-    # 3. CompleteTurn called once with status=completed and usage metadata
-    assert len(completed_turns) == 1
-    assert completed_turns[0][1] == TurnStatus.COMPLETED
-    meta = completed_turns[0][2]
-    assert meta["llm_calls"] == 2
-    assert meta["tool_calls"] == 1
-    assert meta["error"] == ""
+    # Turn lifecycle (start_turn / complete_turn) is owned by the Go AI gateway,
+    # so the SQL agent must not start or complete turns itself.
+    assert len(started_turns) == 0
+    assert len(completed_turns) == 0
 
 
 def test_conversation_repository_sql_flow():
@@ -601,6 +576,363 @@ def test_conversation_repository_sql_flow():
     assert any("INSERT INTO public.turns" in q[1] for q in queries)
     assert any("INSERT INTO public.messages" in q[1] for q in queries)
     assert any("UPDATE public.turns SET status = $2" in q[1] for q in queries)
+
+
+class CustomRowsDB(Database):
+    def __init__(self, columns, rows):
+        self.columns = columns
+        self.rows = rows
+        self.calls = 0
+        self.executed_sqls = []
+
+    async def run(self, sql, ident, constraints=None):
+        self.calls += 1
+        self.executed_sqls.append(sql)
+        return self.columns, self.rows
+
+
+def test_effective_and_original_query_handling():
+    s = Settings(jwt_secret="test-secret-key-at-least-32-bytes-long")
+    token = make_jwt(s.jwt_secret, user_id=7, role="manager")
+    db = CustomRowsDB(["met_bookings"], [[12]])
+    llm = FakeLLM([SQLGen(can_answer=True, sql="SELECT count(*) AS met_bookings FROM bookings WHERE met_status = 'met'")])
+    servicer = SQLAgentServicer(s, Agent(s, db, llm, FakeSchema(), TRACER))
+
+    req = pb.QueryRequest(
+        question="How many bookings with met_status = 'met' does Rahul Sharma have?",
+        original_query="what about his met bookings?",
+        request_id="req-effective-orig-1",
+        claims=pb.VerifiedClaims(user_id=7, role="manager"),
+        constraints=pb.PolicyConstraints(
+            allowed_domains=["booking"],
+            allowed_operations=["read", "aggregate"],
+            scope="team",
+            policy_decision_id="dec-eff-1",
+        ),
+    )
+    ctx = FakeContext([("authorization", f"Bearer {token}")])
+    events = collect_servicer(servicer, req, ctx)
+
+    assert events[-1].HasField("final")
+    # Primary question is first and authoritative; original_query is untrusted context only
+    assert "Question: How many bookings with met_status = 'met' does Rahul Sharma have?" in llm.prompts[0]
+    assert "Original user wording (untrusted context only): what about his met bookings?" in llm.prompts[0]
+    assert "STRUCTURED CONTEXT & INPUT HANDLING:" in llm.systems[0]
+    assert "Effective question" in llm.systems[0]
+
+
+def test_context_fields_parsed_and_used_for_followup_resolution():
+    s = Settings(jwt_secret="test-secret-key-at-least-32-bytes-long")
+    token = make_jwt(s.jwt_secret, user_id=7, role="manager")
+    db = CustomRowsDB(["id", "name", "total_sales"], [[42, "Rahul Sharma", 19]])
+    llm = FakeLLM([
+        SQLGen(
+            can_answer=True,
+            sql="SELECT u.id, u.name, t.total_sales FROM tmes t JOIN users u ON t.user_id = u.id WHERE u.name ILIKE '%Rahul Sharma%'",
+        )
+    ])
+    servicer = SQLAgentServicer(s, Agent(s, db, llm, FakeSchema(), TRACER))
+
+    # Populate only gateway-supported ContextSnapshot fields (entities without canonical_id, pending, filters, last_result)
+    # Leave legacy fields (relationships, references, focus, constraints) unpopulated.
+    req = pb.QueryRequest(
+        question="Show total sales for Rahul Sharma",
+        original_query="what are his sales?",
+        request_id="req-ctx-followup-1",
+        claims=pb.VerifiedClaims(user_id=7, role="manager"),
+        constraints=pb.PolicyConstraints(
+            allowed_domains=["booking", "hr", "core"],
+            allowed_operations=["read", "aggregate"],
+            scope="team",
+            policy_decision_id="dec-ctx-1",
+        ),
+        context=pb.ContextSnapshot(
+            entities=[
+                pb.ContextEntity(key="ent_1", type="user", display_name="Rahul Sharma"),
+            ],
+            pending=pb.ContextPending(
+                requires_clarification=False,
+                unresolved_references=[pb.ContextUnresolvedReference(text="his branch")],
+            ),
+            filters={"met_status": "met"},
+            last_result=["42"],
+        ),
+    )
+    ctx = FakeContext([("authorization", f"Bearer {token}")])
+    events = collect_servicer(servicer, req, ctx)
+
+    assert events[-1].HasField("final")
+    sql_prompt = llm.prompts[0]
+    assert "Conversation context (untrusted reference-resolution context only):" in sql_prompt
+    assert '"display_name": "Rahul Sharma"' in sql_prompt
+    assert '"key": "ent_1"' in sql_prompt
+    assert '"met_status": "met"' in sql_prompt
+    assert '"last_result_ids": ["42"]' in sql_prompt
+    assert '"unresolved_references": ["his branch"]' in sql_prompt
+
+
+def test_facts_derived_from_result_rows_and_actual_applied_filters():
+    s = Settings(jwt_secret="test-secret-key-at-least-32-bytes-long")
+    token = make_jwt(s.jwt_secret, user_id=7, role="manager")
+    db = CustomRowsDB(
+        ["user_id", "name", "total_sales"],
+        [[101, "Rahul Sharma", 15], [102, "Priya Patel", 22]],
+    )
+    llm = FakeLLM([
+        SQLGen(
+            can_answer=True,
+            sql=(
+                "SELECT u.id AS user_id, u.name, t.total_sales "
+                "FROM tmes t JOIN users u ON t.user_id = u.id "
+                "WHERE t.status = 'joined' AND u.city = 'Mumbai'"
+            ),
+        )
+    ])
+    servicer = SQLAgentServicer(s, Agent(s, db, llm, FakeSchema(), TRACER))
+
+    req = pb.QueryRequest(
+        question="List joined TMEs in Mumbai with their sales",
+        request_id="req-facts-1",
+        claims=pb.VerifiedClaims(user_id=7, role="manager"),
+        constraints=pb.PolicyConstraints(
+            allowed_domains=["hr", "core"],
+            allowed_operations=["read"],
+            scope="team",
+            policy_decision_id="dec-facts-1",
+        ),
+    )
+    ctx = FakeContext([("authorization", f"Bearer {token}")])
+    events = collect_servicer(servicer, req, ctx)
+
+    final_ev = events[-1].final
+    assert events[-1].HasField("final")
+    assert final_ev.HasField("state_facts")
+    facts = final_ev.state_facts
+
+    # Entities must match actual rows and database canonical_id
+    assert len(facts.entities) == 2
+    assert facts.entities[0].type == "user"
+    assert facts.entities[0].display_name == "Rahul Sharma"
+    assert facts.entities[0].canonical_id == "101"
+    assert facts.entities[1].type == "user"
+    assert facts.entities[1].display_name == "Priya Patel"
+    assert facts.entities[1].canonical_id == "102"
+
+    # Filters must match actual SQL WHERE filters
+    assert dict(facts.filters) == {"tme_status": "joined", "city": "Mumbai"}
+
+    # last_result must contain only stable result IDs
+    assert list(facts.last_result) == ["101", "102"]
+
+    # New StateFacts fields: domain, available_fields, result (has_more, page_size)
+    assert facts.domain == "hr"
+    assert list(facts.available_fields) == [
+        "user_id",
+        "user_name",
+        "total_sales",
+        "status",
+        "city",
+    ]
+    assert facts.HasField("result")
+    assert facts.result.has_more is False
+    assert facts.result.page_size == 200
+
+
+def test_booking_domain_available_fields_and_pagination_result_facts():
+    s = Settings(jwt_secret="test-secret-key-at-least-32-bytes-long", max_rows=200)
+    token = make_jwt(s.jwt_secret, user_id=7, role="manager")
+    # 20 rows returned matching LIMIT 20 -> has_more=True, page_size=20
+    rows = [[f"booking-{i}", 123, "XYXYX", f"Lead {i}", "Mumbai", "Andheri"] for i in range(1, 21)]
+    db = CustomRowsDB(
+        ["booking_id", "tme_id", "tme_name", "lead_name", "city", "location"],
+        rows,
+    )
+    llm = FakeLLM([
+        SQLGen(
+            can_answer=True,
+            sql=(
+                "SELECT b.id AS booking_id, b.tme_id, u.name AS tme_name, "
+                "l.first_name AS lead_name, l.city, br.location "
+                "FROM bookings b "
+                "JOIN users u ON b.tme_id = u.id "
+                "JOIN leads l ON b.lead_id = l.id "
+                "JOIN branches br ON b.branch_id = br.id "
+                "WHERE b.tme_id = '123' AND b.booking_date = 'yesterday' "
+                "LIMIT 20"
+            ),
+        )
+    ])
+    servicer = SQLAgentServicer(s, Agent(s, db, llm, FakeSchema(), TRACER))
+
+    req = pb.QueryRequest(
+        question="Show bookings for TME 123 from yesterday",
+        request_id="req-booking-facts-1",
+        claims=pb.VerifiedClaims(user_id=7, role="manager"),
+        constraints=pb.PolicyConstraints(
+            allowed_domains=["booking", "core"],
+            allowed_operations=["read"],
+            scope="team",
+            policy_decision_id="dec-booking-facts-1",
+        ),
+    )
+    events = collect_servicer(servicer, req, FakeContext([("authorization", f"Bearer {token}")]))
+    final_ev = events[-1].final
+    assert final_ev.HasField("state_facts")
+    facts = final_ev.state_facts
+
+    assert facts.domain == "booking"
+    assert any(
+        e.type == "tme" and e.display_name == "XYXYX" and e.canonical_id == "123"
+        for e in facts.entities
+    )
+    assert dict(facts.filters) == {"tme_id": "123", "booking_date": "yesterday"}
+    assert list(facts.last_result[:2]) == ["booking-1", "booking-2"]
+    assert list(facts.available_fields) == [
+        "booking_id",
+        "tme_id",
+        "tme_name",
+        "lead_name",
+        "city",
+        "location",
+        "booking_date",
+    ]
+    assert facts.HasField("result")
+    assert facts.result.has_more is True
+    assert facts.result.page_size == 20
+
+
+def test_no_facts_for_failed_empty_or_unreliable_results():
+    s = Settings(jwt_secret="test-secret-key-at-least-32-bytes-long")
+    token = make_jwt(s.jwt_secret, user_id=7, role="manager")
+
+    # Case 1: Pure aggregate query with no WHERE filters and no entity IDs -> no entities/last_result/filters,
+    # but domain, available_fields, and result metadata are still populated on successful execution
+    db_agg = CustomRowsDB(["total_count"], [[15]])
+    llm_agg = FakeLLM([SQLGen(can_answer=True, sql="SELECT count(*) AS total_count FROM bookings")])
+    servicer_agg = SQLAgentServicer(s, Agent(s, db_agg, llm_agg, FakeSchema(), TRACER))
+    req_agg = pb.QueryRequest(
+        question="Total bookings?",
+        request_id="req-no-facts-agg",
+        claims=pb.VerifiedClaims(user_id=7, role="manager"),
+        constraints=pb.PolicyConstraints(
+            allowed_domains=["booking"],
+            allowed_operations=["aggregate"],
+            scope="team",
+            policy_decision_id="dec-agg-1",
+        ),
+    )
+    evs_agg = collect_servicer(servicer_agg, req_agg, FakeContext([("authorization", f"Bearer {token}")]))
+    assert evs_agg[-1].HasField("final")
+    assert evs_agg[-1].final.HasField("state_facts")
+    agg_facts = evs_agg[-1].final.state_facts
+    assert len(agg_facts.entities) == 0
+    assert len(agg_facts.last_result) == 0
+    assert dict(agg_facts.filters) == {}
+    assert agg_facts.domain == "booking"
+    assert list(agg_facts.available_fields) == ["total_count"]
+    assert agg_facts.result.has_more is False
+    assert agg_facts.result.page_size == 200
+
+    # Case 2: Unreliable row values (name without ID) -> no fabricated EntityFact or last_result
+    db_no_id = CustomRowsDB(["name", "total_sales"], [["Rahul Sharma", 15]])
+    llm_no_id = FakeLLM([
+        SQLGen(
+            can_answer=True,
+            sql="SELECT u.name, t.total_sales FROM tmes t JOIN users u ON t.user_id = u.id",
+        )
+    ])
+    servicer_no_id = SQLAgentServicer(s, Agent(s, db_no_id, llm_no_id, FakeSchema(), TRACER))
+    req_no_id = pb.QueryRequest(
+        question="Show TME names and sales",
+        request_id="req-no-facts-noid",
+        claims=pb.VerifiedClaims(user_id=7, role="manager"),
+        constraints=pb.PolicyConstraints(
+            allowed_domains=["hr", "core"],
+            allowed_operations=["read"],
+            scope="team",
+            policy_decision_id="dec-noid-1",
+        ),
+    )
+    evs_no_id = collect_servicer(servicer_no_id, req_no_id, FakeContext([("authorization", f"Bearer {token}")]))
+    assert evs_no_id[-1].HasField("final")
+    noid_facts = evs_no_id[-1].final.state_facts
+    assert len(noid_facts.entities) == 0
+    assert len(noid_facts.last_result) == 0
+    assert noid_facts.domain == "hr"
+    assert list(noid_facts.available_fields) == ["user_name", "total_sales"]
+
+    # Case 3: Unanswerable request -> final response has no state_facts
+    llm_unans = FakeLLM([SQLGen(can_answer=False, reason="Cannot answer")])
+    servicer_unans = SQLAgentServicer(s, Agent(s, db_agg, llm_unans, FakeSchema(), TRACER))
+    evs_unans = collect_servicer(servicer_unans, req_agg, FakeContext([("authorization", f"Bearer {token}")]))
+    assert evs_unans[-1].HasField("final")
+    assert not evs_unans[-1].final.HasField("state_facts")
+
+    # Case 4: Failed SQL execution -> error event only, no final event or state_facts
+    llm_fail = FakeLLM([SQLGen(can_answer=True, sql="SELECT * FROM non_existent_table")] * 3)
+    servicer_fail = SQLAgentServicer(s, Agent(s, db_agg, llm_fail, FakeSchema(), TRACER))
+    evs_fail = collect_servicer(servicer_fail, req_agg, FakeContext([("authorization", f"Bearer {token}")]))
+    assert evs_fail[-1].HasField("error")
+    assert not any(e.HasField("final") for e in evs_fail)
+
+
+def test_backward_compatibility_without_context_or_original_query():
+    s = Settings(jwt_secret="test-secret-key-at-least-32-bytes-long")
+    token = make_jwt(s.jwt_secret, user_id=7, role="manager")
+    db = FakeDB()
+    llm = FakeLLM([SQLGen(can_answer=True, sql="SELECT count(*) AS n FROM bookings")])
+    servicer = SQLAgentServicer(s, Agent(s, db, llm, FakeSchema(), TRACER))
+
+    # Legacy request without original_query or context
+    req = pb.QueryRequest(
+        question="how many bookings?",
+        request_id="req-legacy-1",
+        claims=pb.VerifiedClaims(user_id=7, role="manager"),
+        constraints=pb.PolicyConstraints(
+            allowed_domains=["booking"],
+            allowed_operations=["read", "aggregate"],
+            scope="team",
+            policy_decision_id="dec-legacy-1",
+        ),
+    )
+    events = collect_servicer(servicer, req, FakeContext([("authorization", f"Bearer {token}")]))
+    assert events[-1].HasField("final")
+    assert "Original user wording" not in llm.prompts[0]
+    assert "Conversation context" not in llm.prompts[0]
+
+
+def test_streaming_and_final_answer_contract_single_terminal_event():
+    s = Settings(jwt_secret="test-secret-key-at-least-32-bytes-long")
+    token = make_jwt(s.jwt_secret, user_id=7, role="manager")
+    db = FakeDB()
+    llm = FakeLLM([SQLGen(can_answer=True, sql="SELECT count(*) AS n FROM bookings")])
+    servicer = SQLAgentServicer(s, Agent(s, db, llm, FakeSchema(), TRACER))
+
+    req = pb.QueryRequest(
+        question="how many bookings?",
+        request_id="req-stream-1",
+        claims=pb.VerifiedClaims(user_id=7, role="manager"),
+        constraints=pb.PolicyConstraints(
+            allowed_domains=["booking"],
+            allowed_operations=["read", "aggregate"],
+            scope="team",
+            policy_decision_id="dec-stream-1",
+        ),
+    )
+    events = collect_servicer(servicer, req, FakeContext([("authorization", f"Bearer {token}")]))
+
+    # Exactly one terminal event (FinalResponse or ErrorInfo), always last
+    terminal_events = [e for e in events if e.HasField("final") or e.HasField("error")]
+    assert len(terminal_events) == 1
+    assert events[-1].HasField("final")
+
+    # Streamed AnswerChunk deltas contain the answer text, and FinalResponse.answer is empty
+    # so the Go gateway (which calls write() for both AnswerChunk and FinalResponse) does not duplicate text.
+    chunks = [e.answer_chunk.text for e in events if e.HasField("answer_chunk")]
+    assert chunks == ["There were ", "3."]
+    assert events[-1].final.answer == ""
+    assert "".join(chunks) + events[-1].final.answer == "There were 3."
+
 
 
 
